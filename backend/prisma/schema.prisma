@@ -27,6 +27,27 @@ enum ViolationType {
   TAILGATING
 }
 
+enum UserRole {
+  ADMIN
+  RESIDENT
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  role         UserRole
+  displayName  String
+  apartmentId  String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  apartment Apartment? @relation(fields: [apartmentId], references: [id], onDelete: SetNull)
+
+  @@index([role])
+  @@index([apartmentId])
+}
+
 model Apartment {
   id           String   @id @default(cuid())
   block        String
@@ -38,6 +59,7 @@ model Apartment {
 
   vehicles   Vehicle[]
   violations Violation[]
+  users      User[]
 
   // Same physical flat cannot be registered twice.
   @@unique([block, flatNumber])

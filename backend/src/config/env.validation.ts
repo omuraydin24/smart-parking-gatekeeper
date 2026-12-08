@@ -38,6 +38,12 @@ export const envSchema = z.object({
     .string({ error: 'CAMERA_API_KEY is required' })
     .min(1, 'CAMERA_API_KEY is required'),
 
+  // Human users (admin panel / mobile) — separate from camera API key.
+  JWT_SECRET: z
+    .string({ error: 'JWT_SECRET is required' })
+    .min(16, 'JWT_SECRET must be at least 16 characters'),
+  JWT_EXPIRES_IN: z.string().default('7d'),
+
   OBSERVE_APP_KEY: z.string().optional(),
   OBSERVE_APP_SECRET: z.string().optional(),
 });

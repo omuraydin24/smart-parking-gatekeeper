@@ -1,4 +1,5 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, UserRole } from '@prisma/client';
+import * as bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
 
@@ -12,7 +13,7 @@ type SeedApartment = {
 
 /**
  * Why seed: migrate creates empty tables; Swagger/manual testing need realistic
- * apartment↔vehicle graphs (especially 2 cars / flat for the upcoming quota rule).
+ * apartment↔vehicle graphs (especially 2 cars / flat for the quota rule).
  */
 const apartments: SeedApartment[] = [
   {
@@ -68,14 +69,16 @@ const apartments: SeedApartment[] = [
 ];
 
 async function main() {
-  // Idempotent re-seed for local resets (GateEvent/Violation empty in Phase 2).
   await prisma.violation.deleteMany();
   await prisma.gateEvent.deleteMany();
+  await prisma.user.deleteMany();
   await prisma.vehicle.deleteMany();
   await prisma.apartment.deleteMany();
 
+  const createdApartments = [];
+
   for (const apt of apartments) {
-    await prisma.apartment.create({
+    const created = await prisma.apartment.create({
       data: {
         block: apt.block,
         flatNumber: apt.flatNumber,
@@ -90,14 +93,46 @@ async function main() {
         },
       },
     });
+    createdApartments.push(created);
   }
 
-  const [apartmentCount, vehicleCount] = await Promise.all([
+  const apartmentA1 = createdApartments.find(
+    (apt) => apt.block === 'A' && apt.flatNumber === '1',
+  );
+
+  const passwordHash = await bcrypt.hash('admin123', 10);
+  const residentHash = await bcrypt.hash('resident123', 10);
+
+  await prisma.user.create({
+    data: {
+      email: 'admin@gatekeeper.local',
+      passwordHash,
+      role: UserRole.ADMIN,
+      displayName: 'Site Admin',
+    },
+  });
+
+  await prisma.user.create({
+    data: {
+      email: 'ayse@gatekeeper.local',
+      passwordHash: residentHash,
+      role: UserRole.RESIDENT,
+      displayName: 'Ayşe Yılmaz',
+      apartmentId: apartmentA1?.id,
+    },
+  });
+
+  const [apartmentCount, vehicleCount, userCount] = await Promise.all([
     prisma.apartment.count(),
     prisma.vehicle.count(),
+    prisma.user.count(),
   ]);
 
-  console.log(`Seeded ${apartmentCount} apartments and ${vehicleCount} vehicles.`);
+  console.log(
+    `Seeded ${apartmentCount} apartments, ${vehicleCount} vehicles, ${userCount} users.`,
+  );
+  console.log('Login: admin@gatekeeper.local / admin123');
+  console.log('Login: ayse@gatekeeper.local / resident123 (apartment A1)');
 }
 
 main()

@@ -5,12 +5,15 @@ import { createObserveModule } from '@nestjs/observe';
 import { ApartmentsModule } from './apartments/apartments.module.js';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { AuthModule } from './auth/auth.module.js';
 import { validateEnv } from './config/env.validation.js';
 import { GateModule } from './gate/gate.module.js';
+import { MeModule } from './me/me.module.js';
 import { MinioModule } from './minio/minio.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { VehiclesModule } from './vehicles/vehicles.module.js';
+import { ViolationsModule } from './violations/violations.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -30,8 +33,11 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     PrismaModule,
     RedisModule,
     MinioModule,
+    AuthModule,
     ApartmentsModule,
     VehiclesModule,
+    MeModule,
+    ViolationsModule,
     GateModule,
   ],
   controllers: [AppController],

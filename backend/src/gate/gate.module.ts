@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
+import { AuthModule } from '../auth/auth.module.js';
 import { GateController } from './gate.controller.js';
+import { GateEventsController } from './gate-events.controller.js';
 import { GateEventsGateway } from './gate-events.gateway.js';
 import { GateHardwareService } from './gate-hardware.service.js';
 import { GateService } from './gate.service.js';
@@ -10,7 +12,8 @@ import { SnapshotStorageListener } from './listeners/snapshot-storage.listener.j
 import { PlateDebounceService } from './plate-debounce.service.js';
 
 @Module({
-  controllers: [GateController],
+  imports: [AuthModule],
+  controllers: [GateController, GateEventsController],
   providers: [
     CameraApiKeyGuard,
     PlateDebounceService,

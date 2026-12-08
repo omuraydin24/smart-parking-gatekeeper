@@ -24,6 +24,11 @@ async function bootstrap() {
     .setTitle('Smart Parking Gatekeeper')
     .setDescription('ALPR Gatekeeper API')
     .setVersion('0.1')
+    .addBearerAuth()
+    .addApiKey(
+      { type: 'apiKey', name: 'X-Camera-Api-Key', in: 'header' },
+      'camera-api-key',
+    )
     .build();
   const document = SwaggerModule.createDocument(app, swaggerConfig);
   SwaggerModule.setup('api/docs', app, document);
