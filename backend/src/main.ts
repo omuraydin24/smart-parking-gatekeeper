@@ -28,6 +28,9 @@ async function bootstrap() {
   const document = SwaggerModule.createDocument(app, swaggerConfig);
   SwaggerModule.setup('api/docs', app, document);
 
+  // Needed for the future Next.js admin panel + Socket.IO clients.
+  app.enableCors({ origin: true, credentials: true });
+
   const config = app.get(ConfigService<Env, true>);
   const port = config.get('PORT', { infer: true });
   await app.listen(port);

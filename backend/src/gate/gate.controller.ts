@@ -55,7 +55,8 @@ export class GateController {
 
   /**
    * Real camera webhook.
-   * Pipeline: Guard → Redis debounce → GateService ($transaction) → optional relay.
+   * Pipeline: Guard → debounce → GateService ($transaction) → emit →
+   *   listeners (relay, MinIO snapshot, later WebSocket).
    */
   @Post('webhook')
   @HttpCode(200)

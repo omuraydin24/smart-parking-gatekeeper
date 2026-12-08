@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import {
   GateDecision,
   GateDirection,
@@ -7,24 +8,20 @@ import {
 } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { CameraWebhookDto } from './dto/camera-webhook.dto.js';
-import { GateHardwareService } from './gate-hardware.service.js';
+import {
+  GATE_DECISION_EVENT,
+  GateDecisionEvent,
+  type GateProcessResult,
+} from './events/gate.events.js';
 
-export type GateProcessResult = {
-  decision: GateDecision;
-  openGate: boolean;
-  plateNumber: string;
-  direction: GateDirection;
-  message: string;
-  blockingPlateNumber?: string;
-};
+export type { GateProcessResult } from './events/gate.events.js';
 
 /**
- * Quota decision engine.
+ * Quota decision engine (domain only).
  *
- * Why $transaction (ACID):
- * Without an atomic check+update, two cars from the same apartment can both
- * read "0 inside" in the same millisecond and both set isInside=true — quota broken.
- * Serializable isolation makes that race fail one of the two commits safely.
+ * Snapshot bytes are NOT uploaded here — we emit `gate.decision` with optional
+ * base64 so SnapshotStorageListener can talk to MinIO without blocking the
+ * transaction path.
  */
 @Injectable()
 export class GateService {
@@ -32,7 +29,7 @@ export class GateService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly hardware: GateHardwareService,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   async handleSighting(dto: CameraWebhookDto): Promise<GateProcessResult> {
@@ -40,14 +37,18 @@ export class GateService {
     const direction =
       dto.direction === 'ENTRY' ? GateDirection.ENTRY : GateDirection.EXIT;
 
+    // If the camera sent raw bytes, MinIO listener will fill snapshotUrl later.
+    const snapshotUrl = dto.imageBase64 ? undefined : dto.snapshotUrl;
+
     const result =
       direction === GateDirection.ENTRY
-        ? await this.handleEntry(plateNumber, dto.snapshotUrl)
-        : await this.handleExit(plateNumber, dto.snapshotUrl);
+        ? await this.handleEntry(plateNumber, snapshotUrl)
+        : await this.handleExit(plateNumber, snapshotUrl);
 
-    if (result.openGate) {
-      await this.hardware.open(direction);
-    }
+    this.eventEmitter.emit(
+      GATE_DECISION_EVENT,
+      new GateDecisionEvent(result, dto.imageBase64),
+    );
 
     return result;
   }
@@ -63,7 +64,7 @@ export class GateService {
         });
 
         if (!vehicle) {
-          await tx.gateEvent.create({
+          const gateEvent = await tx.gateEvent.create({
             data: {
               plateNumber,
               direction: GateDirection.ENTRY,
@@ -77,13 +78,13 @@ export class GateService {
             openGate: false,
             plateNumber,
             direction: GateDirection.ENTRY,
+            gateEventId: gateEvent.id,
             message: `Unknown plate ${plateNumber} — entry denied`,
           };
         }
 
-        // Already inside: idempotent allow without double-counting quota.
         if (vehicle.isInside) {
-          await tx.gateEvent.create({
+          const gateEvent = await tx.gateEvent.create({
             data: {
               plateNumber,
               direction: GateDirection.ENTRY,
@@ -97,6 +98,7 @@ export class GateService {
             openGate: true,
             plateNumber,
             direction: GateDirection.ENTRY,
+            gateEventId: gateEvent.id,
             message: `Vehicle ${plateNumber} already marked inside — opening entry gate`,
           };
         }
@@ -110,7 +112,7 @@ export class GateService {
         });
 
         if (blocking) {
-          await tx.gateEvent.create({
+          const gateEvent = await tx.gateEvent.create({
             data: {
               plateNumber,
               direction: GateDirection.ENTRY,
@@ -124,6 +126,7 @@ export class GateService {
             openGate: false,
             plateNumber,
             direction: GateDirection.ENTRY,
+            gateEventId: gateEvent.id,
             blockingPlateNumber: blocking.plateNumber,
             message: `Apartment already has ${blocking.plateNumber} inside — ${plateNumber} denied`,
           };
@@ -134,7 +137,7 @@ export class GateService {
           data: { isInside: true },
         });
 
-        await tx.gateEvent.create({
+        const gateEvent = await tx.gateEvent.create({
           data: {
             plateNumber,
             direction: GateDirection.ENTRY,
@@ -148,6 +151,7 @@ export class GateService {
           openGate: true,
           plateNumber,
           direction: GateDirection.ENTRY,
+          gateEventId: gateEvent.id,
           message: `Entry allowed for ${plateNumber}`,
         };
       },
@@ -165,9 +169,8 @@ export class GateService {
           where: { plateNumber },
         });
 
-        // Always open on EXIT so traffic never traps a car.
         if (!vehicle) {
-          await tx.gateEvent.create({
+          const gateEvent = await tx.gateEvent.create({
             data: {
               plateNumber,
               direction: GateDirection.EXIT,
@@ -181,6 +184,7 @@ export class GateService {
             openGate: true,
             plateNumber,
             direction: GateDirection.EXIT,
+            gateEventId: gateEvent.id,
             message: `Unknown plate ${plateNumber} on exit — gate opened for safety`,
           };
         }
@@ -191,7 +195,7 @@ export class GateService {
             data: { isInside: false },
           });
 
-          await tx.gateEvent.create({
+          const gateEvent = await tx.gateEvent.create({
             data: {
               plateNumber,
               direction: GateDirection.EXIT,
@@ -205,11 +209,11 @@ export class GateService {
             openGate: true,
             plateNumber,
             direction: GateDirection.EXIT,
+            gateEventId: gateEvent.id,
             message: `Exit allowed for ${plateNumber}`,
           };
         }
 
-        // isInside=false but EXIT camera saw them → likely tailgated in.
         await tx.violation.create({
           data: {
             apartmentId: vehicle.apartmentId,
@@ -219,7 +223,7 @@ export class GateService {
           },
         });
 
-        await tx.gateEvent.create({
+        const gateEvent = await tx.gateEvent.create({
           data: {
             plateNumber,
             direction: GateDirection.EXIT,
@@ -235,6 +239,7 @@ export class GateService {
           openGate: true,
           plateNumber,
           direction: GateDirection.EXIT,
+          gateEventId: gateEvent.id,
           message: `Exit opened for ${plateNumber}; tailgating violation recorded`,
         };
       },
