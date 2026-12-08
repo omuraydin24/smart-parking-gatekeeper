@@ -33,6 +33,11 @@ export const envSchema = z.object({
     .default('false')
     .transform((value) => value === 'true'),
 
+  // Shared secret cameras send as X-Camera-Api-Key (Guard checks this).
+  CAMERA_API_KEY: z
+    .string({ error: 'CAMERA_API_KEY is required' })
+    .min(1, 'CAMERA_API_KEY is required'),
+
   OBSERVE_APP_KEY: z.string().optional(),
   OBSERVE_APP_SECRET: z.string().optional(),
 });

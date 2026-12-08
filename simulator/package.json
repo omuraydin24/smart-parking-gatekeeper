@@ -1,0 +1,8 @@
+{
+  "name": "gatekeeper-simulator",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node camera-sim.mjs"
+  }
+}
