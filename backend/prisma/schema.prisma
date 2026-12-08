@@ -1,0 +1,88 @@
+// Relational core for the gatekeeper domain.
+// Why FK apartmentId on Vehicle: quota rule is "max 1 vehicle inside per apartment" —
+// that join is what later $transaction checks will lock against.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum GateDirection {
+  ENTRY
+  EXIT
+}
+
+enum GateDecision {
+  ALLOWED
+  DENIED_QUOTA
+  DENIED_UNKNOWN
+  EXIT_VIOLATION
+}
+
+enum ViolationType {
+  TAILGATING
+}
+
+model Apartment {
+  id           String   @id @default(cuid())
+  block        String
+  flatNumber   String
+  residentName String
+  phone        String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  vehicles   Vehicle[]
+  violations Violation[]
+
+  // Same physical flat cannot be registered twice.
+  @@unique([block, flatNumber])
+}
+
+model Vehicle {
+  id          String  @id @default(cuid())
+  plateNumber String  @unique
+  brandModel  String
+  isInside    Boolean @default(false)
+  apartmentId String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  apartment  Apartment   @relation(fields: [apartmentId], references: [id], onDelete: Cascade)
+  violations Violation[]
+
+  @@index([apartmentId])
+  @@index([isInside])
+}
+
+model GateEvent {
+  id          String       @id @default(cuid())
+  plateNumber String
+  direction   GateDirection
+  decision    GateDecision
+  snapshotUrl String?
+  createdAt   DateTime     @default(now())
+
+  @@index([plateNumber])
+  @@index([createdAt])
+}
+
+model Violation {
+  id          String        @id @default(cuid())
+  apartmentId String
+  vehicleId   String
+  type        ViolationType
+  description String
+  isResolved  Boolean       @default(false)
+  createdAt   DateTime      @default(now())
+
+  apartment Apartment @relation(fields: [apartmentId], references: [id], onDelete: Cascade)
+  vehicle   Vehicle   @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([apartmentId])
+  @@index([isResolved])
+}
