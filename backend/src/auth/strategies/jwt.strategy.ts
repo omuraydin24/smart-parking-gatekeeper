@@ -28,6 +28,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
         role: true,
         displayName: true,
         apartmentId: true,
+        canRemoteOpen: true,
       },
     });
 

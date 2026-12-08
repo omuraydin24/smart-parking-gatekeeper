@@ -7,6 +7,7 @@ export type AuthUser = {
   role: UserRole;
   displayName: string;
   apartmentId: string | null;
+  canRemoteOpen: boolean;
 };
 
 export type JwtPayload = {

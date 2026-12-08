@@ -119,6 +119,7 @@ async function main() {
       role: UserRole.RESIDENT,
       displayName: 'Ayşe Yılmaz',
       apartmentId: apartmentA1?.id,
+      canRemoteOpen: true,
     },
   });
 

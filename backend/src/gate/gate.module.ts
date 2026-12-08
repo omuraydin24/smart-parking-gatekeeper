@@ -24,7 +24,8 @@ import { PlateDebounceService } from './plate-debounce.service.js';
     GateRealtimeListener,
     GateService,
   ],
-  exports: [PlateDebounceService, GateService],
+  exports: [PlateDebounceService, GateService, GateHardwareService],
 })
 export class GateModule {}
+
 

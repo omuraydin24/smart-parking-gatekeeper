@@ -32,6 +32,7 @@ export class AuthService {
       role: user.role,
       displayName: user.displayName,
       apartmentId: user.apartmentId,
+      canRemoteOpen: user.canRemoteOpen,
     };
 
     const payload: JwtPayload = {
@@ -55,6 +56,7 @@ export class AuthService {
         role: true,
         displayName: true,
         apartmentId: true,
+        canRemoteOpen: true,
       },
     });
 
