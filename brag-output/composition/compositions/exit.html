@@ -1,0 +1,143 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: transparent;
+    }
+    #exit-stage {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: Inter, sans-serif;
+      color: #e7ecf1;
+    }
+    #exit-card {
+      width: 1480px;
+      padding: 56px 64px 52px;
+      border-radius: 24px;
+      background: #171d25;
+      border: 1px solid #2a3441;
+    }
+    #exit-card-inner {
+      opacity: 0;
+    }
+    #exit-message-text {
+      opacity: 0;
+    }
+    #exit-kicker {
+      font-size: 28px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #e8a54b;
+    }
+    #exit-plate-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-top: 28px;
+    }
+    #exit-plate {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 72px;
+      letter-spacing: 0.04em;
+    }
+    #exit-dir {
+      font-size: 28px;
+      letter-spacing: 0.14em;
+      color: #8b98a8;
+    }
+    #exit-decision {
+      margin-top: 18px;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 42px;
+      font-weight: 700;
+      color: #e85d5d;
+    }
+    #exit-message {
+      margin-top: 28px;
+      font-size: 36px;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+    }
+    #exit-mark {
+      margin-top: 28px;
+    }
+    #exit-mark-inner {
+      display: inline-block;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(232, 93, 93, 0.15);
+      color: #e85d5d;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      opacity: 0;
+    }
+  </style>
+  <div id="root" data-composition-id="exit" data-width="1920" data-height="1080">
+    <div id="exit-stage">
+      <article
+        id="exit-card"
+        class="clip"
+        data-start="0.2"
+        data-duration="5.05"
+        data-track-index="1"
+      >
+        <div id="exit-card-inner">
+          <p id="exit-kicker">Gatekeeper</p>
+          <div id="exit-plate-row">
+            <p id="exit-plate">34 XYZ 789</p>
+            <p id="exit-dir">EXIT</p>
+          </div>
+          <p id="exit-decision">EXIT_VIOLATION</p>
+          <p
+            id="exit-message"
+            class="clip"
+            data-start="1.65"
+            data-duration="3.6"
+            data-track-index="2"
+          >
+            <span id="exit-message-text">Exit opened for 34 XYZ 789; tailgating violation recorded</span>
+          </p>
+          <div
+            id="exit-mark"
+            class="clip"
+            data-start="2.2"
+            data-duration="3.05"
+            data-track-index="2"
+          >
+            <span id="exit-mark-inner">TAILGATING · unresolved</span>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(
+      "#exit-card-inner",
+      { opacity: 0, filter: "blur(8px)" },
+      { opacity: 1, filter: "blur(0px)", duration: 0.4, ease: "power4.out" },
+      0.25,
+    );
+    // beat-locked: 12.65s
+    tl.fromTo(
+      "#exit-message-text",
+      { opacity: 0, filter: "blur(6px)" },
+      { opacity: 1, filter: "blur(0px)", duration: 0.35, ease: "power4.out" },
+      1.65,
+    );
+    tl.fromTo(
+      "#exit-mark-inner",
+      { opacity: 0, filter: "blur(6px)" },
+      { opacity: 1, filter: "blur(0px)", duration: 0.3, ease: "power4.out" },
+      2.2,
+    );
+    tl.to("#exit-stage", { opacity: 0, duration: 0.2, ease: "power2.in" }, 5.25);
+    window.__timelines["exit"] = tl;
+  </script>
+</template>
