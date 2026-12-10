@@ -1,0 +1,139 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: transparent;
+    }
+    #plate-stage {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 36px;
+      font-family: Inter, sans-serif;
+      color: #e7ecf1;
+    }
+    #plate-kicker {
+      font-size: 28px;
+      font-weight: 400;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: #e8a54b;
+    }
+    #plate-card {
+      position: relative;
+      width: 820px;
+      height: 196px;
+      border-radius: 20px;
+      background: #171d25;
+      border: 1px solid #2a3441;
+      overflow: hidden;
+    }
+    #plate-card-inner {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+    }
+    #plate-digits {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 84px;
+      font-weight: 400;
+      letter-spacing: 0.06em;
+      color: #e7ecf1;
+    }
+    #plate-scan {
+      position: absolute;
+      top: 0;
+      left: 386px;
+      width: 48px;
+      height: 196px;
+      opacity: 0;
+      background: linear-gradient(
+        90deg,
+        rgba(232, 165, 75, 0) 0%,
+        rgba(232, 165, 75, 0.55) 50%,
+        rgba(232, 165, 75, 0) 100%
+      );
+    }
+    #plate-headline {
+      font-size: 64px;
+      font-weight: 400;
+      letter-spacing: -0.03em;
+      color: #e7ecf1;
+    }
+    #plate-headline-text {
+      opacity: 0;
+    }
+    #plate-inside {
+      position: absolute;
+      right: 28px;
+      bottom: 22px;
+    }
+    #plate-inside-inner {
+      display: inline-block;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(62, 207, 142, 0.15);
+      color: #3ecf8e;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      opacity: 0;
+    }
+  </style>
+  <div data-hf-id="hf-j61x" id="root" data-composition-id="plate" data-width="1920" data-height="1080">
+    <div data-hf-id="hf-enjq" id="plate-stage">
+      <p style="font-size: 50px" data-hf-id="hf-vq2r" id="plate-kicker">Gatekeeper</p>
+      <div data-hf-id="hf-rial" id="plate-card" class="clip" data-start="0" data-duration="4.78" data-track-index="1">
+        <div data-hf-id="hf-wmk5" id="plate-card-inner">
+          <p data-hf-id="hf-bm1c" id="plate-digits">34 ABC 123</p>
+          <div data-hf-id="hf-fzt9" id="plate-scan" data-layout-allow-occlusion=""></div>
+        </div>
+        <div data-hf-id="hf-fw0s" id="plate-inside" class="clip" data-start="3.7" data-duration="1.08" data-track-index="2">
+          <span data-hf-id="hf-6bq4" id="plate-inside-inner">INSIDE</span>
+        </div>
+      </div>
+      <h1 data-hf-id="hf-qb0v" id="plate-headline" class="clip" data-start="2.15" data-duration="2.63" data-track-index="1">
+        <span data-hf-id="hf-g0tv" id="plate-headline-text">One car inside.</span>
+      </h1>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(
+      "#plate-card-inner",
+      { opacity: 0, filter: "blur(10px)" },
+      { opacity: 1, filter: "blur(0px)", duration: 0.45, ease: "power4.out" },
+      0.35,
+    );
+    tl.fromTo(
+      "#plate-scan",
+      { x: -320, opacity: 0 },
+      { x: 320, opacity: 1, duration: 0.9, ease: "power2.inOut" },
+      1.2,
+    );
+    tl.to("#plate-scan", { opacity: 0, duration: 0.18, ease: "power2.in" }, 2.15);
+    tl.fromTo(
+      "#plate-headline-text",
+      { opacity: 0, filter: "blur(8px)" },
+      { opacity: 1, filter: "blur(0px)", duration: 0.4, ease: "power4.out" },
+      2.15,
+    );
+    // beat-locked: 3.70s
+    tl.fromTo(
+      "#plate-inside-inner",
+      { opacity: 0, filter: "blur(6px)" },
+      { opacity: 1, filter: "blur(0px)", duration: 0.28, ease: "power4.out" },
+      3.7,
+    );
+    tl.to("#plate-stage", { opacity: 0, duration: 0.2, ease: "power2.in" }, 4.75);
+    window.__timelines["plate"] = tl;
+  </script>
+</template>

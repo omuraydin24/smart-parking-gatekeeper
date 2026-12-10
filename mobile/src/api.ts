@@ -4,8 +4,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 export const API_URL =
   process.env.EXPO_PUBLIC_API_URL ?? 'http://127.0.0.1:3000';
 
-const TOKEN_KEY = 'gatekeeper.resident.token';
-const USER_KEY = 'gatekeeper.resident.user';
+const TOKEN_KEY = 'gatekeeper.session.token';
+const USER_KEY = 'gatekeeper.session.user';
 
 export type AuthUser = {
   id: string;
@@ -21,6 +21,7 @@ export type Vehicle = {
   plateNumber: string;
   brandModel: string;
   isInside: boolean;
+  apartmentId?: string;
 };
 
 export type Apartment = {
@@ -28,6 +29,7 @@ export type Apartment = {
   block: string;
   flatNumber: string;
   residentName: string;
+  phone?: string;
   vehicles: Vehicle[];
 };
 
@@ -38,6 +40,12 @@ export type Violation = {
   isResolved: boolean;
   createdAt: string;
   vehicle: { plateNumber: string; brandModel: string };
+  apartment?: {
+    id: string;
+    block: string;
+    flatNumber: string;
+    residentName: string;
+  };
 };
 
 export type Denial = {
@@ -45,6 +53,17 @@ export type Denial = {
   plateNumber: string;
   direction: string;
   decision: string;
+  createdAt: string;
+};
+
+export type GateEvent = {
+  id: string;
+  plateNumber: string;
+  direction: 'ENTRY' | 'EXIT';
+  decision: string;
+  openGate?: boolean;
+  message?: string | null;
+  blockingPlateNumber?: string | null;
   createdAt: string;
 };
 
@@ -93,7 +112,7 @@ async function request<T>(
       typeof payload === 'object' &&
       payload &&
       'message' in payload
-        ? String((payload as { message: string }).message)
+        ? String((payload as { message: string | string[] }).message)
         : response.statusText;
     throw new Error(message);
   }
@@ -109,11 +128,26 @@ export const api = {
       false,
     ),
   me: () => request<AuthUser>('/auth/me'),
+
+  // RESIDENT
   apartment: () => request<Apartment>('/me/apartment'),
-  violations: () => request<Violation[]>('/me/violations'),
+  myViolations: () => request<Violation[]>('/me/violations'),
   denials: () => request<Denial[]>('/me/denials'),
   remoteOpen: () =>
     request<{ ok: boolean; message: string }>('/me/gate/open', {
       method: 'POST',
+    }),
+
+  // ADMIN
+  apartments: () => request<Apartment[]>('/apartments'),
+  gateEvents: (limit = 40) =>
+    request<GateEvent[]>(`/gate-events?limit=${limit}`),
+  violations: () => request<Violation[]>('/violations'),
+  resolveViolation: (id: string) =>
+    request<Violation>(`/violations/${id}/resolve`, { method: 'PATCH' }),
+  manualOpen: (gate: 'ENTRY' | 'EXIT') =>
+    request<{ ok: boolean; message: string }>('/gate-events/manual-open', {
+      method: 'POST',
+      body: JSON.stringify({ gate }),
     }),
 };
